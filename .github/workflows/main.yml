@@ -40,7 +40,7 @@ jobs:
 
       - name: Update Brew & Install Dependencies
         run: |
-          arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" update --force-bottle
+          #arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" update --force-bottle
           arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" install --force-bottle \
             cmake \
             pkg-config \
