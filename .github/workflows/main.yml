@@ -37,6 +37,7 @@ jobs:
           aqt list-qt mac desktop --arch ${{ env.QT_VER }}
           echo "** Qt modules *****************************"
           aqt list-qt mac desktop --modules ${{ env.QT_VER }} clang_64
+          mkdir -p "${{ env.PREFIX }}"
 
       - name: Install Qt
         run: |
