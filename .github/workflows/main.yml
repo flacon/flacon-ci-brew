@@ -23,7 +23,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Custom Homebrew
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+          HOMEBREW_NO_ANALYTICS: 1
+          HOMEBREW_MAKE_JOBS: 4
         run: |
+          export HOMEBREW_MAKE_JOBS=$(sysctl -n hw.ncpu)
           sudo mkdir -p "${BREW_DIR}"
           sudo chown -R $(whoami) "${BREW_DIR}"
 
@@ -34,15 +40,15 @@ jobs:
 
       - name: Update Brew & Install Dependencies
         run: |
-          arch -${{ matrix.arch }} brew update
-          arch -${{ matrix.arch }} brew install \
+          arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" update --force-bottle
+          arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" install --force-bottle \
             cmake \
             pkg-config \
             qt \
             uchardet \
             taglib
 
-      - name: Tests
+      - name: Test build Flacon
         run: |
           LATEST_TAG=$(curl -s https://api.github.com/repos/flacon/flacon/releases/latest | jq -r .tag_name)
           echo "Download the release: ${LATEST_TAG}"
@@ -71,12 +77,14 @@ jobs:
           arch -${{ matrix.arch }} make -C build -j$(sysctl -n hw.ncpu)
           arch -${{ matrix.arch }} make -C build install
 
-      - name: Pack Homebrew Directory to Zip
+
+      - name: Prepare Artifact
         run: |
           #cd /opt/flacon-homebrew
           #cd ${{ github.workspace }}
           tar -cf "${{ github.workspace }}/flacon-homebrew-${{ matrix.arch }}.tar" "${BREW_DIR}"
           zip -m "flacon-homebrew-${{ matrix.arch }}.zip" "flacon-homebrew-${{ matrix.arch }}.tar"
+
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
