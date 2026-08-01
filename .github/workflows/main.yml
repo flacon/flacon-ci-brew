@@ -31,12 +31,12 @@ jobs:
       - name: Prepare
         run: |
           pip install aqtinstall
-          echo "========================================"
+          echo "** Qt versions ****************************"
           aqt list-qt mac desktop
-          echo "========================================"
+          echo "** Qt architectures ***********************"
           aqt list-qt mac desktop --arch ${{ env.QT_VER }}
-          echo "========================================"
-          aqt list-qt mac desktop --modules ${{ env.QT_VER }} masos
+          echo "** Qt modules *****************************"
+          aqt list-qt mac desktop --modules ${{ env.QT_VER }} clang_64
 
       - name: Install Qt
         run: |
