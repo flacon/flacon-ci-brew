@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-homebrew-and-flacon:
+  build:
     name: Build (${{ matrix.arch }})
     runs-on: macos-latest
     strategy:
@@ -16,35 +16,44 @@ jobs:
 
     env:
       ARCH: ${{ matrix.arch }}
-      BREW_DIR: /opt/flacon-homebrew/${{ matrix.arch }}
-      HOMEBREW_NO_AUTO_UPDATE: 1
-      HOMEBREW_NO_INSTALL_CLEANUP: 1
-      HOMEBREW_NO_ANALYTICS: 1
-      HOMEBREW_NO_INSTALL_FROM_SOURCE: 1
+      PREFIX: /opt/flacon-deps/${{ matrix.arch }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Custom Homebrew
+      - name: Setup Python (for aqtinstall)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Qt via aqtinstall
         run: |
-          export HOMEBREW_MAKE_JOBS=$(sysctl -n hw.ncpu)
-          sudo mkdir -p "${BREW_DIR}"
-          sudo chown -R $(whoami) "${BREW_DIR}"
+          pip install aqtinstall
+          aqt install-qt mac desktop 6.8.0 -m qtbase -o "${{ env.PREFIX }}/qt" --arch macos
 
-          curl -sL https://github.com/Homebrew/brew/tarball/master | tar xz --strip-components=1 -C "${BREW_DIR}"
 
-          echo "${BREW_DIR}/bin" >> $GITHUB_PATH
-          echo "${BREW_DIR}/sbin" >> $GITHUB_PATH
-
-      - name: Update Brew & Install Dependencies
+      - name: Build uchardet from source
         run: |
-          arch -${{ matrix.arch }} "${{ env.BREW_DIR }}/bin/brew" install --force-bottle \
-            cmake \
-            pkg-config \
-            qt \
-            uchardet \
-            taglib
+          git clone --depth 1 https://gitlab.freedesktop.org/uchardet/uchardet.git
+          cmake -S uchardet -B uchardet/build \
+            -DCMAKE_INSTALL_PREFIX="${{ env.PREFIX }}" \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
+            -DBUILD_BINARY=OFF
+          cmake --build uchardet/build -j$(sysctl -n hw.ncpu)
+          cmake --install uchardet/build
+
+      - name: Build taglib from source
+        run: |
+          git clone --depth 1 --branch v2.0.2 https://github.com/taglib/taglib.git
+          cmake -S taglib -B taglib/build \
+            -DCMAKE_INSTALL_PREFIX="${{ env.PREFIX }}" \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
+            -DBUILD_SHARED_LIBS=ON
+          cmake --build taglib/build -j$(sysctl -n hw.ncpu)
+          cmake --install taglib/build
 
       - name: Test build Flacon
         run: |
@@ -54,39 +63,31 @@ jobs:
           mkdir -p flacon-src
           curl -sL "https://github.com/flacon/flacon/archive/refs/tags/${LATEST_TAG}.tar.gz" | tar xz --strip-components=1 -C flacon-src
 
-          export PKG_CONFIG_PATH="${BREW_DIR}/lib/pkgconfig:${BREW_DIR}/share/pkgconfig"
+          QT_DIR=$(find "${{ env.PREFIX }}/qt" -name "Qt6Config.cmake" -exec dirname {} \;)
 
-          # Find the correct path to the Qt CMake configurations (qt or qt6)
-          QT_CMAKE_DIR="${BREW_DIR}/opt/qt/lib/cmake"
-          if [ ! -d "$QT_CMAKE_DIR" ]; then
-            QT_CMAKE_DIR="${BREW_DIR}/opt/qt6/lib/cmake"
-          fi
-
-          arch -${{ matrix.arch }} cmake \
+          cmake -S flacon-src -B build \
             -DBUILD_TESTS=No \
             -DMAC_BUNDLE=Yes \
-            -DCMAKE_PREFIX_PATH="${QT_CMAKE_DIR};${BREW_DIR}" \
+            -DCMAKE_PREFIX_PATH="${QT_DIR};${{ env.PREFIX }}" \
             -DCMAKE_INSTALL_PREFIX=build \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
             -Bbuild \
-            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
-            flacon-src
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}
 
-          arch -${{ matrix.arch }} make -C build -j$(sysctl -n hw.ncpu)
-          arch -${{ matrix.arch }} make -C build install
-
+          cmake --build build -j$(sysctl -n hw.ncpu)
+          cmake --install build
 
       - name: Prepare Artifact
         run: |
-          #cd /opt/flacon-homebrew
-          #cd ${{ github.workspace }}
-          tar -cf "${{ github.workspace }}/flacon-homebrew-${{ matrix.arch }}.tar" "${BREW_DIR}"
-          zip -m "flacon-homebrew-${{ matrix.arch }}.zip" "flacon-homebrew-${{ matrix.arch }}.tar"
+          cd /opt/flacon-deps
+          tar -cf "${{ github.workspace }}/flacon-deps-${{ matrix.arch }}.tar" "${{ matrix.arch }}"
+          cd ${{ github.workspace }}
+          zip -m "flacon-deps-${{ matrix.arch }}.zip" "flacon-deps-${{ matrix.arch }}.tar"
 
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: flacon-homebrew-${{ matrix.arch }}
-          path: flacon-homebrew-${{ matrix.arch }}.zip
+          name: flacon-deps-${{ matrix.arch }}
+          path: flacon-deps-${{ matrix.arch }}.zip
           retention-days: 7
