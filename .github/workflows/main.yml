@@ -17,17 +17,16 @@ jobs:
     env:
       ARCH: ${{ matrix.arch }}
       BREW_DIR: /opt/flacon-homebrew/${{ matrix.arch }}
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_INSTALL_FROM_SOURCE: 1
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Custom Homebrew
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-          HOMEBREW_NO_ANALYTICS: 1
-          HOMEBREW_MAKE_JOBS: 4
         run: |
           export HOMEBREW_MAKE_JOBS=$(sysctl -n hw.ncpu)
           sudo mkdir -p "${BREW_DIR}"
@@ -40,8 +39,7 @@ jobs:
 
       - name: Update Brew & Install Dependencies
         run: |
-          #arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" update --force-bottle
-          arch -${{ matrix.arch }} "${BREW_DIR}/bin/brew" install --force-bottle \
+          arch -${{ matrix.arch }} "${{ env.BREW_DIR }}/bin/brew" install --force-bottle \
             cmake \
             pkg-config \
             qt \
