@@ -27,9 +27,13 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Install Qt via aqtinstall
+      - name: Prepare
         run: |
           pip install aqtinstall
+
+
+      - name: Install Qt
+        run: |
           aqt install-qt mac desktop 6.8.0 -m qtbase -o "${{ env.PREFIX }}/qt" --arch macos
 
 
