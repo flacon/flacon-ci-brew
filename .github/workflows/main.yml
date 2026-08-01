@@ -35,6 +35,8 @@ jobs:
 
       - name: Install Qt
         run: |
+          aqt list-qt mac desktop --modules ${{ env.QT_VER }} masos
+          echo "========================================"
           aqt install-qt mac desktop ${{ env.QT_VER }} -m qtbase -O "${{ env.PREFIX }}/qt"
 
 
