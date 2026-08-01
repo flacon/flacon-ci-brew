@@ -16,7 +16,7 @@ jobs:
 
     env:
       ARCH: ${{ matrix.arch }}
-      PREFIX: /opt/flacon-deps/${{ matrix.arch }}
+      PREFIX: ${{ github.workspace }}/flacon-deps/${{ matrix.arch }}
       QT_VER: 6.8.0
 
     steps:
