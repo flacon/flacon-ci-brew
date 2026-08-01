@@ -17,6 +17,7 @@ jobs:
     env:
       ARCH: ${{ matrix.arch }}
       PREFIX: /opt/flacon-deps/${{ matrix.arch }}
+      QT_VER: 6.8.0
 
     steps:
       - name: Checkout repository
@@ -34,7 +35,7 @@ jobs:
 
       - name: Install Qt
         run: |
-          aqt install-qt mac desktop 6.8.0 -m qtbase -o "${{ env.PREFIX }}/qt"
+          aqt install-qt mac desktop ${{ env.QT_VER }} -m qtbase -O "${{ env.PREFIX }}/qt"
 
 
       - name: Build uchardet from source
