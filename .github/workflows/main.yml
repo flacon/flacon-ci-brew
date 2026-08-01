@@ -40,7 +40,7 @@ jobs:
 
       - name: Install Qt
         run: |
-          aqt install-qt mac desktop ${{ env.QT_VER }} -m qtbase -O "${{ env.PREFIX }}/qt"
+          aqt install-qt mac desktop ${{ env.QT_VER }} -O "${{ env.PREFIX }}/qt"
 
 
       - name: Build uchardet from source
